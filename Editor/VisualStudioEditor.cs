@@ -138,7 +138,7 @@ namespace Microsoft.Unity.VisualStudio.Editor
 			if (installation is VisualStudioCursorInstallation)
 			{
 				var reuseWindow = EditorPrefs.GetBool(VisualStudioCursorInstallation.ReuseExistingWindowKey, false);
-				var newReuseWindow = EditorGUILayout.Toggle(new GUIContent("Reuse existing Cursor window", "When enabled, opens files in an existing Cursor window if found. When disabled, always opens a new window."), reuseWindow);
+				var newReuseWindow = EditorGUILayout.Toggle(new GUIContent("Reuse existing Cursor / Grok Build window", "When enabled, opens files in an existing Cursor or Grok Build window if found. When disabled, always opens a new window."), reuseWindow);
 				if (newReuseWindow != reuseWindow)
 					EditorPrefs.SetBool(VisualStudioCursorInstallation.ReuseExistingWindowKey, newReuseWindow);
 

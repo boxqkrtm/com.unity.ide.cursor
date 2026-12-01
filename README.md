@@ -14,8 +14,8 @@
 
 ## Cursor-specific features
 Compared to Unity's Visual Studio package (`com.unity.ide.visualstudio`), this package adds:
-- **Cursor detection** - Cursor shows up in External Script Editor on Windows, macOS and Linux  
-- **Reuse existing Cursor window** - option in External Tools to open files in a running Cursor window instead of a new one  
+- **Cursor detection** - Cursor and Grok Build (Cursor's new app name) show up in External Script Editor on Windows, macOS and Linux  
+- **Reuse existing Cursor / Grok Build window** - option in External Tools to open files in a running Cursor or Grok Build window instead of a new one  
 - **Open `.code-workspace`** - option in External Tools (off by default) to open the project's single `.code-workspace` file instead of the project folder
 
 ## Troubleshooting

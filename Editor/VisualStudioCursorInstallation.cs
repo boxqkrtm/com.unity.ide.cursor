@@ -71,22 +71,62 @@ namespace Microsoft.Unity.VisualStudio.Editor
 
 		private static bool IsCandidateForDiscovery(string path)
 		{
+			if (string.IsNullOrEmpty(path))
+				return false;
+
+			var fileName = IOPath.GetFileName(path.TrimEnd(IOPath.DirectorySeparatorChar, IOPath.AltDirectorySeparatorChar));
+
 #if UNITY_EDITOR_OSX
-			return Directory.Exists(path) && Regex.IsMatch(path, ".*Cursor.*.app$", RegexOptions.IgnoreCase);
+			return Directory.Exists(path) && IsMacAppBundleName(fileName);
 #elif UNITY_EDITOR_WIN
-			return File.Exists(path) && Regex.IsMatch(path, ".*Cursor.*.exe$", RegexOptions.IgnoreCase);
+			return File.Exists(path) && IsWindowsExecutableName(fileName);
 #else
-			return File.Exists(path) && (path.EndsWith("cursor", StringComparison.OrdinalIgnoreCase) || IsAppImage(path));
+			return File.Exists(path) && (IsLinuxBinaryName(fileName) || IsAppImage(path));
 #endif
 		}
 
-		// On Linux, Cursor is distributed as an AppImage, e.g. Cursor-1.0.0-x86_64.AppImage
-		private static readonly Regex AppImageFileName = new Regex(@"^cursor.*\.appimage$", RegexOptions.IgnoreCase);
+		// Cursor was renamed to Grok Build. New installs use "Grok Build"; upgrades keep "Cursor".
+		// Do not match "Grok Bot", which is a different app.
+		internal static bool IsMacAppBundleName(string fileName)
+		{
+			return !string.IsNullOrEmpty(fileName)
+				&& Regex.IsMatch(fileName, @"^(Cursor.*|Grok Build.*|GrokBuild.*)\.app$", RegexOptions.IgnoreCase);
+		}
+
+		internal static bool IsWindowsExecutableName(string fileName)
+		{
+			return !string.IsNullOrEmpty(fileName)
+				&& Regex.IsMatch(fileName, @"^(Cursor.*|Grok Build.*|GrokBuild.*)\.exe$", RegexOptions.IgnoreCase);
+		}
+
+		internal static bool IsLinuxBinaryName(string fileName)
+		{
+			if (string.IsNullOrEmpty(fileName))
+				return false;
+
+			return fileName.Equals("cursor", StringComparison.OrdinalIgnoreCase)
+				|| fileName.Equals("grok-build", StringComparison.OrdinalIgnoreCase)
+				|| fileName.Equals("grokbuild", StringComparison.OrdinalIgnoreCase);
+		}
+
+		internal static string GetProductDisplayName(string editorPath)
+		{
+			if (string.IsNullOrEmpty(editorPath))
+				return "Cursor";
+
+			var fileName = IOPath.GetFileName(editorPath.TrimEnd(IOPath.DirectorySeparatorChar, IOPath.AltDirectorySeparatorChar));
+			if (fileName.IndexOf("Grok", StringComparison.OrdinalIgnoreCase) >= 0)
+				return "Grok Build";
+			return "Cursor";
+		}
+
+		// On Linux, Cursor / Grok Build is distributed as an AppImage, e.g. Cursor-1.0.0-x86_64.AppImage
+		private static readonly Regex AppImageFileName = new Regex(@"^(cursor|grok-build|grokbuild).*\.appimage$", RegexOptions.IgnoreCase);
 		private static readonly Regex AppImageVersion = new Regex(@"\d+\.\d+\.\d+");
 
-		private static bool IsAppImage(string path)
+		internal static bool IsAppImage(string path)
 		{
-			return AppImageFileName.IsMatch(IOPath.GetFileName(path));
+			return !string.IsNullOrEmpty(path) && AppImageFileName.IsMatch(IOPath.GetFileName(path));
 		}
 
 		private static Version GetAppImageVersion(string path)
@@ -158,7 +198,7 @@ namespace Microsoft.Unity.VisualStudio.Editor
 			installation = new VisualStudioCursorInstallation()
 			{
 				IsPrerelease = isPrerelease,
-				Name = "Cursor" + (isPrerelease ? " - Insider" : string.Empty) + (version != null ? $" [{version.ToString(3)}]" : string.Empty),
+				Name = GetProductDisplayName(editorPath) + (isPrerelease ? " - Insider" : string.Empty) + (version != null ? $" [{version.ToString(3)}]" : string.Empty),
 				Path = editorPath,
 				Version = version ?? new Version()
 			};
@@ -176,15 +216,27 @@ namespace Microsoft.Unity.VisualStudio.Editor
 
 			foreach (var basePath in new[] { localAppPath, programFiles }) {
 				candidates.Add(IOPath.Combine(basePath, "cursor", "cursor.exe"));
+				candidates.Add(IOPath.Combine(basePath, "Grok Build", "Grok Build.exe"));
+				candidates.Add(IOPath.Combine(basePath, "GrokBuild", "GrokBuild.exe"));
 			}
 #elif UNITY_EDITOR_OSX
 			var appPath = IOPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles));
-			candidates.AddRange(Directory.EnumerateDirectories(appPath, "Cursor*.app"));
+			if (Directory.Exists(appPath))
+			{
+				foreach (var app in Directory.EnumerateDirectories(appPath, "*.app"))
+				{
+					if (IsMacAppBundleName(IOPath.GetFileName(app)))
+						candidates.Add(app);
+				}
+			}
 #elif UNITY_EDITOR_LINUX
 			// Well known locations
 			candidates.Add("/usr/bin/cursor");
 			candidates.Add("/bin/cursor");
 			candidates.Add("/usr/local/bin/cursor");
+			candidates.Add("/usr/bin/grok-build");
+			candidates.Add("/bin/grok-build");
+			candidates.Add("/usr/local/bin/grok-build");
 
 			// Preference ordered base directories relative to which desktop files should be searched
 			candidates.AddRange(GetXdgCandidates());
