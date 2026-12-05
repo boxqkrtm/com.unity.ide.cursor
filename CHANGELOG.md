@@ -1,5 +1,11 @@
 # Code Editor Package for Cursor
 
+## [2.0.30] - 2026-12-05
+
+Integration:
+
+- Discover Grok Build, Cursor's new name: fresh macOS installs (`Grok Build.app`) and the `grok-build` launcher on Linux
+
 ## [2.0.29] - 2026-11-23
 
 Integration:
