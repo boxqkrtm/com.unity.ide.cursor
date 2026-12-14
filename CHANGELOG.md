@@ -1,6 +1,6 @@
 # Code Editor Package for Cursor
 
-## [2.0.31] - 2026-12-10
+## [2.0.31] - 2026-12-14
 
 Integration:
 
