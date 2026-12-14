@@ -60,9 +60,14 @@ namespace Microsoft.Unity.VisualStudio.Editor
 
 			EditorApplication.update += OnUpdate;
 
+#if !UNITY_6000_5_OR_NEWER
+			// Unity 6.5+ reports AppDomain.GetAssemblies and Assembly.Location as errors (UAC0005, UAC0007);
+			// com.unity.ide.visualstudio 2.0.26 dropped this check
 			CheckLegacyAssemblies();
+#endif
 		}
 
+#if !UNITY_6000_5_OR_NEWER
 		private static void CheckLegacyAssemblies()
 		{
 			var checkList = new HashSet<string>(new[] { KnownAssemblies.UnityVS, KnownAssemblies.Messaging, KnownAssemblies.Bridge });
@@ -89,6 +94,7 @@ namespace Microsoft.Unity.VisualStudio.Editor
 				// abandon legacy check
 			}
 		}
+#endif
 
 		private static void RunOnceOnUpdate(Action action)
 		{
@@ -107,7 +113,9 @@ namespace Microsoft.Unity.VisualStudio.Editor
 		{
 			// Mono on OSX has all kinds of quirks on AppDomain shutdown
 #if UNITY_EDITOR_WIN
+#pragma warning disable UAC0006
 			AppDomain.CurrentDomain.DomainUnload += (_, __) => action();
+#pragma warning restore UAC0006
 #endif
 		}
 

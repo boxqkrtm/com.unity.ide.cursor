@@ -1,5 +1,11 @@
 # Code Editor Package for Cursor
 
+## [2.0.31] - 2026-12-10
+
+Integration:
+
+- Fix compilation on Unity 6.5 and newer, which report the assembly analyzers UAC0005, UAC0006 and UAC0007 as errors: skip the legacy assembly check, take test assembly paths from `GetLoadedAssemblyPath()`, and suppress UAC0006 for the shutdown hook, as `com.unity.ide.visualstudio` 2.0.26 does
+
 ## [2.0.30] - 2026-12-05
 
 Integration:
